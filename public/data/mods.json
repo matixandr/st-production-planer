@@ -1,0 +1,434 @@
+[
+ {
+  "id": "dustrial_decor",
+  "name": "'Dustrial Decor",
+  "version": "1.3.2",
+  "license": "Forge said I needed a license"
+ },
+ {
+  "id": "ae2netanalyser",
+  "name": "AE2NetworkAnalyzer",
+  "version": "1.20-1.0.6-forge",
+  "license": "LGPL-3.0"
+ },
+ {
+  "id": "ae2wtlib",
+  "name": "AE2WTLib",
+  "version": "15.3.3-forge",
+  "license": "MIT"
+ },
+ {
+  "id": "aeinfinitybooster",
+  "name": "AEInfinityBooster",
+  "version": "1.20.1-1.0.0+51",
+  "license": "GNU Lesser General Public License"
+ },
+ {
+  "id": "ae2",
+  "name": "Applied Energistics 2",
+  "version": "15.5.4-uelm",
+  "license": "See GitHub repository for details"
+ },
+ {
+  "id": "architects_palette",
+  "name": "Architect's Palette",
+  "version": "1.3.6.1",
+  "license": "MIT"
+ },
+ {
+  "id": "betterp2p",
+  "name": "Better P2P",
+  "version": "1.5.0",
+  "license": "GPL-3.0"
+ },
+ {
+  "id": "buildinggadgets2",
+  "name": "Building Gadgets 2",
+  "version": "1.0.8",
+  "license": "MIT (https://github.com/Direwolf20-MC/BuildingGadgets2/blob/main/LICENSE)"
+ },
+ {
+  "id": "cb_microblock",
+  "name": "CBMicroblock",
+  "version": "3.3.0.159",
+  "license": "GNU Lesser General Public License v2.1"
+ },
+ {
+  "id": "chipped",
+  "name": "Chipped",
+  "version": "3.0.7",
+  "license": "Terrarium License"
+ },
+ {
+  "id": "chisel_chipped_integration",
+  "name": "Chisel",
+  "version": "1.1.4-1.20.1",
+  "license": "MIT License"
+ },
+ {
+  "id": "cofh_core",
+  "name": "CoFH Core",
+  "version": "11.0.2",
+  "license": "CoFH - Don't Be A Jerk (Learn, Don't Steal)"
+ },
+ {
+  "id": "colossalchests",
+  "name": "ColossalChests",
+  "version": "1.8.7",
+  "license": "MIT"
+ },
+ {
+  "id": "create",
+  "name": "Create",
+  "version": "6.0.8",
+  "license": "MIT"
+ },
+ {
+  "id": "create_hypertube",
+  "name": "Create Hypertube",
+  "version": "0.6.0",
+  "license": "Apache License 2.0"
+ },
+ {
+  "id": "createlowheated",
+  "name": "Create Low-Heated",
+  "version": "1.20.1-6.0.8-5",
+  "license": "MIT"
+ },
+ {
+  "id": "copycats",
+  "name": "Create: Copycats+",
+  "version": "3.0.10+mc.1.20.1-forge",
+  "license": "All Rights Reserved"
+ },
+ {
+  "id": "createdieselgenerators",
+  "name": "Create: Diesel Generators",
+  "version": "1.20.1-1.3.12",
+  "license": "MIT"
+ },
+ {
+  "id": "create_new_age",
+  "name": "Create: New Age",
+  "version": "1.1.4",
+  "license": "BSD-3-Clause"
+ },
+ {
+  "id": "railways",
+  "name": "Create: Steam 'n' Rails",
+  "version": "1.7.3+forge-mc1.20.1",
+  "license": "LGPL v3"
+ },
+ {
+  "id": "vintage",
+  "name": "Create: Vintage",
+  "version": "1.20.1-1.6.0",
+  "license": "MIT"
+ },
+ {
+  "id": "effortlessbuilding",
+  "name": "Effortless Building",
+  "version": "3.11",
+  "license": "GNU LESSER GENERAL PUBLIC LICENSE"
+ },
+ {
+  "id": "enderchests",
+  "name": "EnderChests",
+  "version": "1.20.1-1.4",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "endertanks",
+  "name": "EnderTanks",
+  "version": "1.20.1-1.5",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "exnihilosequentia",
+  "name": "Ex Nihilo: Sequentia",
+  "version": "5.0.0",
+  "license": "CC BY-NC-SA 4.0"
+ },
+ {
+  "id": "expandedae",
+  "name": "Expanded AE",
+  "version": "1.4.2.e",
+  "license": "GNU Lesser General Public License v3.0"
+ },
+ {
+  "id": "expandedgt",
+  "name": "Expanded GT",
+  "version": "1.1.0",
+  "license": "GNU LGPL 3.0"
+ },
+ {
+  "id": "expatternprovider",
+  "name": "ExtendedAE",
+  "version": "1.20-1.4.20-forge",
+  "license": "LGPL-3.0"
+ },
+ {
+  "id": "fantasyfurniture",
+  "name": "Fantasy's Furniture",
+  "version": "9.0.0",
+  "license": "GNU General Public License v3.0"
+ },
+ {
+  "id": "farmersdelight",
+  "name": "Farmer's Delight",
+  "version": "1.20.1-1.3.4",
+  "license": "MIT License"
+ },
+ {
+  "id": "fluxnetworks",
+  "name": "Flux Networks",
+  "version": "7.2.1.15",
+  "license": "MIT"
+ },
+ {
+  "id": "framedblocks",
+  "name": "FramedBlocks",
+  "version": "9.4.3",
+  "license": "LGPL v3"
+ },
+ {
+  "id": "ftbquests",
+  "name": "FTB Quests",
+  "version": "2001.4.22",
+  "license": "All Rights Reserved"
+ },
+ {
+  "id": "functionalstorage",
+  "name": "Functional Storage",
+  "version": "1.20.1-1.2.14",
+  "license": "MIT"
+ },
+ {
+  "id": "gravestone",
+  "name": "Gravestone Mod",
+  "version": "1.20.1-1.0.35",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "gtceu",
+  "name": "GregTech CEu Modern - StarT Fork",
+  "version": "1.7.1c",
+  "license": "LGPL-3.0 license"
+ },
+ {
+  "id": "guideme",
+  "name": "GuideME",
+  "version": "20.1.15",
+  "license": "See GitHub repository for details"
+ },
+ {
+  "id": "itemcollectors",
+  "name": "Item Collectors",
+  "version": "1.1.12",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "itemfilters",
+  "name": "Item Filters",
+  "version": "2001.1.0-build.59",
+  "license": "GNU LGPLv3"
+ },
+ {
+  "id": "jetboots",
+  "name": "Jet Boots",
+  "version": "1.2.6",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "komarumod",
+  "name": "Komaru Cat",
+  "version": "1.0.1",
+  "license": "Common creative 4"
+ },
+ {
+  "id": "laserio",
+  "name": "LaserIO UEL",
+  "version": "1.5.1",
+  "license": "MIT"
+ },
+ {
+  "id": "placeablemaxwell",
+  "name": "Maxwell the placeable cat",
+  "version": "2.1.2",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "merequester",
+  "name": "ME Requester",
+  "version": "1.20.1-1.1.5",
+  "license": "GNU Lesser General Public License v3.0"
+ },
+ {
+  "id": "megacells",
+  "name": "MEGA Cells",
+  "version": "2.4.6-1.20.1",
+  "license": "LGPLv3.0"
+ },
+ {
+  "id": "minecraft",
+  "name": "Minecraft",
+  "version": "1.20.1",
+  "license": "Mojang Studios, All Rights Reserved"
+ },
+ {
+  "id": "modularrouters",
+  "name": "Modular Routers",
+  "version": "12.1.1+mc1.20.1",
+  "license": "MIT"
+ },
+ {
+  "id": "patchouli",
+  "name": "Patchouli",
+  "version": "1.20.1-85-FORGE",
+  "license": "CC BY-NC-SA 3.0"
+ },
+ {
+  "id": "pipez",
+  "name": "Pipez",
+  "version": "1.20.1-1.2.26",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "pccard",
+  "name": "Programmed Circuit Card",
+  "version": "1.2.10",
+  "license": "MIT"
+ },
+ {
+  "id": "projectred_core",
+  "name": "ProjectRed Core",
+  "version": "4.21.0",
+  "license": "MIT"
+ },
+ {
+  "id": "projectred_illumination",
+  "name": "ProjectRed Illumination",
+  "version": "4.21.0",
+  "license": "MIT"
+ },
+ {
+  "id": "projectred_integration",
+  "name": "ProjectRed Integration",
+  "version": "4.21.0",
+  "license": "MIT"
+ },
+ {
+  "id": "projectred_transmission",
+  "name": "ProjectRed Transmission",
+  "version": "4.21.0",
+  "license": "MIT"
+ },
+ {
+  "id": "rechiseled",
+  "name": "Rechiseled",
+  "version": "1.2.5",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "rechiseledcreate",
+  "name": "Rechiseled: Create",
+  "version": "1.1.1",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "simplybackpacks",
+  "name": "Simply Backpacks",
+  "version": "1.20.1-2.1.5-build.51",
+  "license": "MIT"
+ },
+ {
+  "id": "simplylight",
+  "name": "Simply Light",
+  "version": "1.20.1-1.4.6-build.50",
+  "license": "MIT"
+ },
+ {
+  "id": "skyblockbuilder",
+  "name": "Skyblock Builder",
+  "version": "1.20.1-5.1.33",
+  "license": "Apache License"
+ },
+ {
+  "id": "kubejs",
+  "name": "Star Technology",
+  "version": "2001.6.5-build.26",
+  "license": "GNU LGPLv3"
+ },
+ {
+  "id": "start_core",
+  "name": "Star Technology Core",
+  "version": "1.8.1b",
+  "license": "LGPLv3.0"
+ },
+ {
+  "id": "sgjourney",
+  "name": "Stargate Journey",
+  "version": "0.6.42",
+  "license": "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License"
+ },
+ {
+  "id": "bingus",
+  "name": "The Official Bingus Mod",
+  "version": "2.0.0",
+  "license": "MIT License"
+ },
+ {
+  "id": "thermal_extra",
+  "name": "Thermal Extra",
+  "version": "3.3.1-1.20.1",
+  "license": "MIT License"
+ },
+ {
+  "id": "thermal",
+  "name": "Thermal Series",
+  "version": "11.0.6",
+  "license": "CoFH - Don't Be A Jerk (Learn, Don't Steal)"
+ },
+ {
+  "id": "systeams",
+  "name": "Thermal Systeams",
+  "version": "1.9.2",
+  "license": "MIT"
+ },
+ {
+  "id": "toms_storage",
+  "name": "Tom's Simple Storage Mod",
+  "version": "1.7.1",
+  "license": "MIT License https://github.com/tom5454/Toms-Storage/blob/master/LICENSE"
+ },
+ {
+  "id": "trashcans",
+  "name": "Trash Cans",
+  "version": "1.0.18b",
+  "license": "All rights reserved"
+ },
+ {
+  "id": "travelanchors",
+  "name": "Travel Anchors",
+  "version": "1.20.1-5.0.1",
+  "license": "Apache License 2.0"
+ },
+ {
+  "id": "woodenbucket",
+  "name": "Wooden Bucket",
+  "version": "1.20.1-2.1.2.0",
+  "license": "The MIT License (MIT)"
+ },
+ {
+  "id": "xtonesreworked",
+  "name": "XTones Reworked",
+  "version": "1.0.4",
+  "license": "MIT"
+ },
+ {
+  "id": "xycraft_world",
+  "name": "XyCraft: World",
+  "version": "0.6.22",
+  "license": "All rights reserved"
+ }
+]
