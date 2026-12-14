@@ -1,0 +1,383 @@
+@import "tailwindcss";
+
+/*
+  Everything on screen is built from Minecraft's own interface vocabulary:
+  grey bevelled windows, inset slots, the chat colour palette and dark purple tooltips.
+  One "GUI pixel" is 2 CSS pixels, and the pixel font is set at 18px so its
+  pixels land on the same 2px grid.
+*/
+
+@theme inline {
+  --font-pixel: var(--font-monocraft), ui-monospace, "Cascadia Mono", monospace;
+
+  --color-void: #14121c;
+  --color-void-lift: #211e2e;
+  --color-void-line: #2d2940;
+
+  --color-panel: #c6c6c6;
+  --color-panel-hi: #ffffff;
+  --color-panel-lo: #555555;
+  --color-slot: #8b8b8b;
+  --color-slot-lo: #373737;
+  --color-ink: #3f3f3f;
+  --color-ink-soft: #6a6a6a;
+
+  /* Minecraft chat colours */
+  --color-mc-white: #ffffff;
+  --color-mc-gray: #aaaaaa;
+  --color-mc-dark-gray: #555555;
+  --color-mc-yellow: #ffff55;
+  --color-mc-gold: #ffaa00;
+  --color-mc-green: #55ff55;
+  --color-mc-dark-green: #00aa00;
+  --color-mc-aqua: #55ffff;
+  --color-mc-blue: #5555ff;
+  --color-mc-red: #ff5555;
+  --color-mc-purple: #ff55ff;
+
+  --text-mc: 18px;
+  --text-mc--line-height: 20px;
+  --text-mc-lg: 36px;
+  --text-mc-lg--line-height: 40px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-void);
+  color: var(--color-mc-white);
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  line-height: 20px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-rendering: optimizeSpeed;
+  overflow: hidden;
+}
+
+::selection {
+  background: #5555ff;
+  color: #ffffff;
+}
+
+/* Scrollbars in the same blocky language */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #8b8b8b transparent;
+}
+
+@layer components {
+  /* White (or coloured) text gets Minecraft's hard drop shadow: the same colour at quarter brightness. */
+  .mc-shadow {
+    text-shadow: 2px 2px 0 color-mix(in srgb, currentColor 25%, #000000);
+  }
+
+  /* --- Window ------------------------------------------------------------ */
+
+  /* A window. Outline, cut corner pixels and bevels come from one nine-slice image: a
+     clip-path would do the same but makes the browser rebuild a mask for every window
+     whenever the graph moves. */
+  .mc-panel {
+    color: var(--color-ink);
+    border: 4px solid transparent;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M2 0h12v2H2zM0 2h2v12H0zM14 2h2v12h-2zM2 14h12v2H2z'/%3E%3Cpath fill='%23c6c6c6' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23fff' d='M2 2h10v2H2zM2 4h2v8H2z'/%3E%3Cpath fill='%23555' d='M12 4h2v10h-2zM4 12h8v2H4z'/%3E%3C/svg%3E") 4 fill / 4px stretch;
+  }
+
+  .mc-inset {
+    background: var(--color-slot);
+    box-shadow:
+      inset 2px 2px 0 0 var(--color-slot-lo),
+      inset -2px -2px 0 0 var(--color-panel-hi);
+  }
+
+  /* --- Slot -------------------------------------------------------------- */
+
+  .mc-slot {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    background: var(--color-slot);
+    box-shadow:
+      inset 2px 2px 0 0 var(--color-slot-lo),
+      inset -2px -2px 0 0 var(--color-panel-hi);
+  }
+
+  /* A grid of slots: every cell looks like an empty slot until a real one sits on it. */
+  .mc-slot-grid {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' shape-rendering='crispEdges'%3E%3Cpath fill='%238b8b8b' d='M0 0h36v36H0z'/%3E%3Cpath fill='%23373737' d='M0 0h34v2H0zM0 2h2v32H0z'/%3E%3Cpath fill='%23fff' d='M34 2h2v34h-2zM2 34h32v2H2z'/%3E%3C/svg%3E");
+    background-size: 36px 36px;
+  }
+
+  .mc-slot[data-interactive="true"] {
+    cursor: pointer;
+  }
+
+  /* Hovering a slot washes it white, exactly like the inventory does. */
+  .mc-slot[data-interactive="true"]:hover::after,
+  .mc-slot[data-interactive="true"]:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    background: rgba(255, 255, 255, 0.5);
+    pointer-events: none;
+  }
+
+  .mc-slot:focus-visible {
+    outline: 2px solid var(--color-mc-yellow);
+    outline-offset: 0;
+  }
+
+  .mc-slot-count {
+    position: absolute;
+    right: 2px;
+    bottom: 0;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #3f3f3f;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .mc-icon {
+    display: block;
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+  }
+
+  /* --- Button ------------------------------------------------------------ */
+
+  .mc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 14px 8px;
+    border: 2px solid #000000;
+    background: #6f6f6f;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #3f3f3f;
+    box-shadow:
+      inset 2px 2px 0 0 #aaaaaa,
+      inset -2px -4px 0 0 #545454;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .mc-btn:hover:not(:disabled),
+  .mc-btn:focus-visible {
+    border-color: #ffffff;
+    background: #7b86bd;
+    color: #ffffa0;
+    box-shadow:
+      inset 2px 2px 0 0 #bdc6ff,
+      inset -2px -4px 0 0 #5c659e;
+    outline: none;
+  }
+
+  .mc-btn:active:not(:disabled) {
+    padding: 8px 14px 6px;
+    box-shadow:
+      inset 2px 4px 0 0 #545454,
+      inset -2px -2px 0 0 #aaaaaa;
+  }
+
+  .mc-btn:disabled {
+    background: #2c2c2c;
+    color: #a0a0a0;
+    text-shadow: none;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .mc-btn[data-pressed="true"] {
+    background: #5a6294;
+    color: #ffffa0;
+    box-shadow:
+      inset 2px 4px 0 0 #3f4670,
+      inset -2px -2px 0 0 #8d96c9;
+  }
+
+  .mc-btn-sm {
+    min-height: 28px;
+    padding: 0 8px 2px;
+    box-shadow:
+      inset 2px 2px 0 0 #aaaaaa,
+      inset -2px -2px 0 0 #545454;
+  }
+
+  .mc-btn-sm:active:not(:disabled) {
+    padding: 2px 8px 0;
+  }
+
+  /* --- Text field (the black search box) ---------------------------------- */
+
+  .mc-input {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    background: #000000;
+    color: #e0e0e0;
+    border: 2px solid #a0a0a0;
+    outline: none;
+    caret-color: #ffffff;
+  }
+
+  .mc-input:focus {
+    border-color: #ffffff;
+  }
+
+  .mc-input::placeholder {
+    color: #707070;
+  }
+
+  /* --- Tooltip ----------------------------------------------------------- */
+
+  .mc-tooltip {
+    background: rgba(16, 0, 16, 0.94);
+    color: #ffffff;
+    padding: 6px 8px;
+    border: 2px solid;
+    border-image: linear-gradient(to bottom, rgba(80, 0, 255, 0.5), rgba(40, 0, 127, 0.5)) 1;
+    outline: 2px solid rgba(16, 0, 16, 0.94);
+    text-shadow: 2px 2px 0 color-mix(in srgb, currentColor 25%, #000000);
+    white-space: nowrap;
+  }
+}
+
+/* --- Graph canvas ------------------------------------------------------ */
+
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke-width: 4;
+  font-family: var(--font-pixel);
+}
+
+.react-flow__node {
+  cursor: default;
+}
+
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+  width: 2px;
+  height: 2px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+}
+
+.react-flow__attribution {
+  background: transparent;
+  font-size: 9px;
+  line-height: 12px;
+}
+
+.react-flow__attribution a {
+  color: #6a6580;
+}
+
+.react-flow__panel {
+  margin: 12px;
+}
+
+/* Flow labels sit on top of the belts they describe. */
+.react-flow__edgelabel-renderer {
+  z-index: 3;
+}
+
+/* A sparse pixel starfield behind the factory: the pack is a skyblock in the void. */
+.starfield {
+  background-color: var(--color-void);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' shape-rendering='crispEdges'%3E%3Cg fill='%23ffffff'%3E%3Crect x='24' y='40' width='2' height='2' opacity='.55'/%3E%3Crect x='150' y='18' width='2' height='2' opacity='.3'/%3E%3Crect x='262' y='64' width='2' height='2' opacity='.45'/%3E%3Crect x='96' y='122' width='4' height='4' opacity='.18'/%3E%3Crect x='210' y='150' width='2' height='2' opacity='.6'/%3E%3Crect x='300' y='200' width='2' height='2' opacity='.25'/%3E%3Crect x='44' y='214' width='2' height='2' opacity='.4'/%3E%3Crect x='132' y='260' width='2' height='2' opacity='.5'/%3E%3Crect x='236' y='286' width='4' height='4' opacity='.14'/%3E%3Crect x='70' y='300' width='2' height='2' opacity='.28'/%3E%3Crect x='184' y='90' width='2' height='2' opacity='.2'/%3E%3C/g%3E%3Crect x='278' y='128' width='2' height='2' fill='%23b9a6ff' opacity='.5'/%3E%3Crect x='14' y='138' width='2' height='2' fill='%2355ffff' opacity='.35'/%3E%3C/svg%3E");
+}
+
+/* Items travelling along a belt: the dashes march towards the consumer. */
+.flow-edge {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+
+.flow-edge-dash {
+  fill: none;
+  stroke-width: 4;
+  stroke-dasharray: 8 12;
+}
+
+/* Only the belts of the selected machine move. Animating every belt forces the browser to
+   repaint the whole graph on each frame, which is what made large plans crawl. */
+.flow-edge-dash[data-moving="true"] {
+  animation: flow-march 1s linear infinite;
+}
+
+.react-flow__node {
+  contain: layout style;
+}
+
+/* Overview: zoomed far out, text and slots are unreadable specks that still cost time to draw.
+   Each machine becomes one large icon of what it makes; the details are not painted at all. */
+.node-overview {
+  display: none;
+}
+
+[data-zoom="far"] .node-overview {
+  display: block;
+}
+
+[data-zoom="far"] .node-detail,
+[data-zoom="far"] .react-flow__edgelabel-renderer {
+  visibility: hidden;
+}
+
+@keyframes flow-march {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@keyframes progress-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-edge-dash[data-moving="true"] {
+    animation: none;
+  }
+  .progress-arrow-fill {
+    animation: none !important;
+    clip-path: inset(0 40% 0 0) !important;
+  }
+}
+
+/* --- Loading screen ---------------------------------------------------- */
+
+.loading-bar {
+  animation: loading-sweep 1.2s steps(12) infinite alternate;
+  transform-origin: left;
+}
+
+@keyframes loading-sweep {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
