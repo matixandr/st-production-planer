@@ -2,9 +2,10 @@
 import fs from 'node:fs'
 import { Dataset } from '@/lib/data/dataset'
 import { TIERS } from '@/lib/gt'
+import { expand } from '@/lib/planner/expand'
 import { emptyPlan } from '@/lib/planner/plan'
 import { defaultRecipe, rankedRecipes } from '@/lib/planner/rank'
-import { resolveRef, solve } from '@/lib/planner/solve'
+import { solve } from '@/lib/planner/solve'
 
 const things = JSON.parse(fs.readFileSync('public/data/things.json', 'utf8'))
 const recipes = JSON.parse(fs.readFileSync('public/data/recipes.json', 'utf8')).recipes
@@ -22,23 +23,11 @@ for (const r of rankedRecipes(data, target).slice(0, 6)) {
   console.log(`  ${r.type.name.padEnd(22)} ${r.id}  eut=${r.eut} dur=${r.duration}`)
 }
 
-const plan = emptyPlan()
-plan.targets.push({ thing: targetKey, rate: 1 / 60 })
+const start = emptyPlan()
+start.targets.push({ thing: targetKey, rate: 1 / 60 })
 const first = defaultRecipe(data, target)
-if (first) plan.makes[targetKey] = first.id
-for (let d = 0; d < depth; d++) {
-  for (const id of new Set(Object.values(plan.makes))) {
-    const recipe = data.recipeById(id)!
-    for (const input of recipe.inputs) {
-      if (input.chance === 0) continue
-      const thing = resolveRef(data, plan, input.ref)
-      const key = data.key(thing)
-      if (plan.makes[key]) continue
-      const candidate = defaultRecipe(data, thing)
-      if (candidate && !Object.values(plan.makes).includes(candidate.id)) plan.makes[key] = candidate.id
-    }
-  }
-}
+if (first) start.makes[targetKey] = first.id
+const { plan } = expand(data, start, depth)
 
 const t1 = performance.now()
 const solution = solve(data, plan)

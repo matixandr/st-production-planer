@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { useData } from '@/components/data-context'
 import { ItemIcon, Slot, ThingTip } from '@/components/ui/slot'
 import { FULL_CHANCE, type Recipe } from '@/lib/data/dataset'
@@ -11,7 +12,7 @@ import { baseEut } from '@/lib/planner/machine'
 export function recipeFacts(recipe: Recipe): { text: string; color?: string }[] {
   const facts: { text: string; color?: string }[] = []
   const eut = baseEut(recipe, recipe.type.machines.length > 0)
-  if (recipe.eut < 0) facts.push({ text: `Generates ${fmt.eu(-recipe.eut)}`, color: '#00aa00' })
+  if (recipe.eut < 0) facts.push({ text: `Generates ${fmt.eu(-recipe.eut)}`, color: '#55ff55' })
   else if (eut > 0) {
     const tier = TIERS[tierOfVoltage(eut)]
     facts.push({ text: tier.name, color: tier.color })
@@ -32,8 +33,14 @@ export function recipeFacts(recipe: Recipe): { text: string; color?: string }[] 
   return facts
 }
 
-/** A recipe the way a recipe viewer shows it: machine, what goes in, what comes out. */
-export function RecipeRow({ recipe, highlight }: { recipe: Recipe; highlight?: number }) {
+/**
+ * A recipe the way a recipe viewer shows it: machine, what goes in, what comes out.
+ *
+ * Memoized: a recipe list shows over a hundred of these, and its props are a recipe (the dataset
+ * keeps one object per recipe) and a number, so a row only renders again for another recipe. That
+ * also covers the input slots below, whose tooltips are new functions on every render.
+ */
+export const RecipeRow = memo(function RecipeRow({ recipe, highlight }: { recipe: Recipe; highlight?: number }) {
   const data = useData()
   const circuit = data.thingOf('gtceu:programmed_circuit') ?? -1
   return (
@@ -44,7 +51,7 @@ export function RecipeRow({ recipe, highlight }: { recipe: Recipe; highlight?: n
           <span>{recipe.type.name}</span>
         </span>
         {recipeFacts(recipe).map((fact, i) => (
-          <span key={i} className={fact.color ? 'bg-[#2a2a2a] px-[6px]' : 'text-ink-soft'} style={fact.color ? { color: fact.color } : undefined}>
+          <span key={i} className={fact.color ? 'bg-well px-[6px]' : 'text-ink-soft'} style={fact.color ? { color: fact.color } : undefined}>
             {fact.text}
           </span>
         ))}
@@ -72,7 +79,7 @@ export function RecipeRow({ recipe, highlight }: { recipe: Recipe; highlight?: n
           {recipe.inputs.length === 0 && recipe.extra.c === undefined ? <span className="px-1 text-ink-soft">nothing</span> : null}
         </div>
         <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden className="flex-none">
-          <path d="M0 5h13V0l9 8-9 8v-5H0z" fill="#555555" />
+          <path d="M0 5h13V0l9 8-9 8v-5H0z" fill="#7d7b90" />
         </svg>
         <div className="flex flex-wrap">
           {recipe.outputs.map((stack, i) => (
@@ -88,4 +95,4 @@ export function RecipeRow({ recipe, highlight }: { recipe: Recipe; highlight?: n
       </div>
     </div>
   )
-}
+})

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     ".cache/**",
     // A KubeJS script that runs inside the game, not part of the site.
     "scripts/game-export/**",
+    // Throwaway performance test scripts.
+    "scripts/dev/perf/**",
   ]),
 ]);
 

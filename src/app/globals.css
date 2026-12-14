@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
-  Everything on screen is built from Minecraft's own interface vocabulary:
-  grey bevelled windows, inset slots, the chat colour palette and dark purple tooltips.
+  Everything on screen is built from Minecraft's own interface vocabulary: bevelled windows,
+  inset slots, the chat colour palette and dark purple tooltips. The whole thing is a dark
+  theme, like the game with a dark-mode GUI pack: charcoal windows on a near-black void.
   One "GUI pixel" is 2 CSS pixels, and the pixel font is set at 18px so its
   pixels land on the same 2px grid.
 */
@@ -10,17 +11,31 @@
 @theme inline {
   --font-pixel: var(--font-monocraft), ui-monospace, "Cascadia Mono", monospace;
 
-  --color-void: #14121c;
-  --color-void-lift: #211e2e;
+  /* The canvas behind everything, and a slightly lifted tone for things outside the factory. */
+  --color-void: #0f0e15;
+  --color-void-lift: #191722;
   --color-void-line: #2d2940;
 
-  --color-panel: #c6c6c6;
-  --color-panel-hi: #ffffff;
-  --color-panel-lo: #555555;
-  --color-slot: #8b8b8b;
-  --color-slot-lo: #373737;
-  --color-ink: #3f3f3f;
-  --color-ink-soft: #6a6a6a;
+  /* Windows: body, lit top-left bevel, shaded bottom-right bevel. */
+  --color-panel: #2a2932;
+  --color-panel-hi: #4c4a59;
+  --color-panel-lo: #15141a;
+  /* Slots are a touch lighter than the window so dark items (coal, obsidian) still read. */
+  --color-slot: #3d3b49;
+  --color-slot-lo: #17161c;
+  --color-slot-hi: #5a586e;
+  /* Recessed boxes that hold text: stat readouts, table headers, tier chips. */
+  --color-well: #17161c;
+  /* Rows in lists. */
+  --color-row: #1f1e26;
+  --color-row-hover: #363441;
+  --color-row-on: #17291c;
+
+  --color-ink: #e6e5ee;
+  --color-ink-soft: #9997a8;
+  --color-good: #55ff55;
+  --color-bad: #ff6b6b;
+  --color-bad-bg: #3a1619;
 
   /* Minecraft chat colours */
   --color-mc-white: #ffffff;
@@ -66,7 +81,7 @@ body {
 /* Scrollbars in the same blocky language */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #8b8b8b transparent;
+  scrollbar-color: #5a586e transparent;
 }
 
 @layer components {
@@ -77,19 +92,31 @@ body {
 
   /* --- Window ------------------------------------------------------------ */
 
-  /* A window. Outline, cut corner pixels and bevels come from one nine-slice image: a
-     clip-path would do the same but makes the browser rebuild a mask for every window
-     whenever the graph moves. */
+  /* A window: a black outline whose four corner pixels are cut away, an inner ring lit on the
+     top and left and shaded on the bottom and right (its other two corners plain), and the body.
+     All of it is painted as backgrounds inside a transparent 4px border:
+       - the first conic gradient draws the ring's top row and right column, the second its left
+         column and bottom row (each quarter of a conic gradient is one solid colour);
+       - two hollow bands draw the outline, leaving the corner pixels empty;
+       - the body is the background colour, clipped to the padding box.
+     This used to be a nine-slice SVG border-image, which looks the same but costs the GPU about a
+     fifth more to draw while the graph is panned or zoomed. A clip-path would also cut the corners,
+     but makes the browser rebuild a mask for every window whenever the graph moves. */
   .mc-panel {
     color: var(--color-ink);
     border: 4px solid transparent;
-    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M2 0h12v2H2zM0 2h2v12H0zM14 2h2v12h-2zM2 14h12v2H2z'/%3E%3Cpath fill='%23c6c6c6' d='M2 2h12v12H2z'/%3E%3Cpath fill='%23fff' d='M2 2h10v2H2zM2 4h2v8H2z'/%3E%3Cpath fill='%23555' d='M12 4h2v10h-2zM4 12h8v2H4z'/%3E%3C/svg%3E") 4 fill / 4px stretch;
+    background:
+      conic-gradient(at calc(100% - 2px) 2px, var(--color-panel) 0 90deg, var(--color-panel-lo) 0 180deg, transparent 0 270deg, var(--color-panel-hi) 0) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat border-box,
+      conic-gradient(at 2px calc(100% - 2px), transparent 0 90deg, var(--color-panel-lo) 0 180deg, var(--color-panel) 0 270deg, var(--color-panel-hi) 0) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat border-box,
+      linear-gradient(#000000 2px, transparent 0 calc(100% - 2px), #000000 0) 2px 0 / calc(100% - 4px) 100% no-repeat border-box,
+      linear-gradient(to right, #000000 2px, transparent 0 calc(100% - 2px), #000000 0) 0 2px / 100% calc(100% - 4px) no-repeat border-box,
+      var(--color-panel) padding-box;
   }
 
   .mc-inset {
-    background: var(--color-slot);
+    background: var(--color-well);
     box-shadow:
-      inset 2px 2px 0 0 var(--color-slot-lo),
+      inset 2px 2px 0 0 #0a090d,
       inset -2px -2px 0 0 var(--color-panel-hi);
   }
 
@@ -103,12 +130,12 @@ body {
     background: var(--color-slot);
     box-shadow:
       inset 2px 2px 0 0 var(--color-slot-lo),
-      inset -2px -2px 0 0 var(--color-panel-hi);
+      inset -2px -2px 0 0 var(--color-slot-hi);
   }
 
   /* A grid of slots: every cell looks like an empty slot until a real one sits on it. */
   .mc-slot-grid {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' shape-rendering='crispEdges'%3E%3Cpath fill='%238b8b8b' d='M0 0h36v36H0z'/%3E%3Cpath fill='%23373737' d='M0 0h34v2H0zM0 2h2v32H0z'/%3E%3Cpath fill='%23fff' d='M34 2h2v34h-2zM2 34h32v2H2z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' shape-rendering='crispEdges'%3E%3Cpath fill='%233d3b49' d='M0 0h36v36H0z'/%3E%3Cpath fill='%2317161c' d='M0 0h34v2H0zM0 2h2v32H0z'/%3E%3Cpath fill='%235a586e' d='M34 2h2v34h-2zM2 34h32v2H2z'/%3E%3C/svg%3E");
     background-size: 36px 36px;
   }
 
@@ -116,13 +143,13 @@ body {
     cursor: pointer;
   }
 
-  /* Hovering a slot washes it white, exactly like the inventory does. */
+  /* Hovering a slot washes it lighter, like the inventory does. */
   .mc-slot[data-interactive="true"]:hover::after,
   .mc-slot[data-interactive="true"]:focus-visible::after {
     content: "";
     position: absolute;
     inset: 2px;
-    background: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.28);
     pointer-events: none;
   }
 
@@ -136,7 +163,7 @@ body {
     right: 2px;
     bottom: 0;
     color: #ffffff;
-    text-shadow: 2px 2px 0 #3f3f3f;
+    text-shadow: 2px 2px 0 #121117;
     pointer-events: none;
     white-space: nowrap;
   }
@@ -157,12 +184,12 @@ body {
     min-height: 40px;
     padding: 6px 14px 8px;
     border: 2px solid #000000;
-    background: #6f6f6f;
+    background: #4d4b5b;
     color: #ffffff;
-    text-shadow: 2px 2px 0 #3f3f3f;
+    text-shadow: 2px 2px 0 #1d1c24;
     box-shadow:
-      inset 2px 2px 0 0 #aaaaaa,
-      inset -2px -4px 0 0 #545454;
+      inset 2px 2px 0 0 #74728a,
+      inset -2px -4px 0 0 #2c2b35;
     cursor: pointer;
     white-space: nowrap;
     user-select: none;
@@ -171,43 +198,50 @@ body {
   .mc-btn:hover:not(:disabled),
   .mc-btn:focus-visible {
     border-color: #ffffff;
-    background: #7b86bd;
+    background: #5661a6;
     color: #ffffa0;
     box-shadow:
-      inset 2px 2px 0 0 #bdc6ff,
-      inset -2px -4px 0 0 #5c659e;
+      inset 2px 2px 0 0 #909ce6,
+      inset -2px -4px 0 0 #343b6e;
     outline: none;
   }
 
   .mc-btn:active:not(:disabled) {
     padding: 8px 14px 6px;
     box-shadow:
-      inset 2px 4px 0 0 #545454,
-      inset -2px -2px 0 0 #aaaaaa;
+      inset 2px 4px 0 0 #2c2b35,
+      inset -2px -2px 0 0 #74728a;
   }
 
   .mc-btn:disabled {
-    background: #2c2c2c;
-    color: #a0a0a0;
+    background: #1d1c23;
+    color: #6f6d7d;
     text-shadow: none;
     box-shadow: none;
     cursor: default;
   }
 
   .mc-btn[data-pressed="true"] {
-    background: #5a6294;
+    background: #414a85;
     color: #ffffa0;
     box-shadow:
-      inset 2px 4px 0 0 #3f4670,
-      inset -2px -2px 0 0 #8d96c9;
+      inset 2px 4px 0 0 #2b3160,
+      inset -2px -2px 0 0 #7b86cf;
   }
 
   .mc-btn-sm {
     min-height: 28px;
     padding: 0 8px 2px;
     box-shadow:
-      inset 2px 2px 0 0 #aaaaaa,
-      inset -2px -2px 0 0 #545454;
+      inset 2px 2px 0 0 #74728a,
+      inset -2px -2px 0 0 #2c2b35;
+  }
+
+  /* The small variant's bevel is thinner; so is its toggled state. */
+  .mc-btn-sm[data-pressed="true"] {
+    box-shadow:
+      inset 2px 2px 0 0 #2b3160,
+      inset -2px -2px 0 0 #7b86cf;
   }
 
   .mc-btn-sm:active:not(:disabled) {
@@ -221,8 +255,8 @@ body {
     min-height: 40px;
     padding: 6px 10px;
     background: #000000;
-    color: #e0e0e0;
-    border: 2px solid #a0a0a0;
+    color: #e6e5ee;
+    border: 2px solid #5a586e;
     outline: none;
     caret-color: #ffffff;
   }
@@ -232,7 +266,7 @@ body {
   }
 
   .mc-input::placeholder {
-    color: #707070;
+    color: #6f6d7d;
   }
 
   /* --- Tooltip ----------------------------------------------------------- */
@@ -261,8 +295,12 @@ body {
   cursor: default;
 }
 
+/* Ports are invisible: hidden rather than transparent, because every element with an opacity
+   below 1 is a compositing effect of its own, which the browser works through on every frame of a
+   pan or zoom, for every port of every machine (thousands on a large plan). Hidden ports keep
+   their box, which React Flow measures to place the belts. */
 .react-flow__handle {
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   width: 2px;
   height: 2px;
@@ -310,9 +348,11 @@ body {
 }
 
 /* Only the belts of the selected machine move. Animating every belt forces the browser to
-   repaint the whole graph on each frame, which is what made large plans crawl. */
+   repaint the whole graph on each frame, which is what made large plans crawl. They move in
+   steps of one GUI pixel (2px), ten times a second: the graph is then repainted ten times a
+   second instead of on every frame, and items hop along the belt the way they do in the game. */
 .flow-edge-dash[data-moving="true"] {
-  animation: flow-march 1s linear infinite;
+  animation: flow-march 1s steps(10) infinite;
 }
 
 .react-flow__node {

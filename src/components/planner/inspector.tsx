@@ -1,7 +1,7 @@
 'use client'
 
-import { AnimatePresence, motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { AnimatePresence, motion, type Transition } from 'motion/react'
+import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import { useData } from '@/components/data-context'
 import { Slot, ThingTip } from '@/components/ui/slot'
 import { MACHINE_MULTI, MACHINE_STEAM, type MachineEntry } from '@/lib/data/dataset'
@@ -13,6 +13,12 @@ import { useUi } from '@/lib/planner/ui-store'
 import { recipeFacts } from './recipe-row'
 import { useSolution } from './solution-context'
 
+// Every edit to the plan brings a new solution, and the inspector reads it. The solver hands back
+// the same node object while the machine's numbers stay the same, so the panel is memoized on it;
+// inside, chips and item rows are memoized on plain values, so a setting that only changes the
+// machine count (tier, parallels, coil) re-renders the numbers box and the chips that changed,
+// not the rows of items.
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
@@ -22,23 +28,50 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Chip({ pressed, disabled, onClick, children, color }: { pressed: boolean; disabled?: boolean; onClick: () => void; children: ReactNode; color?: string }) {
+/**
+ * A toggle button. Memoized, and like Slot's `onPick` it calls `onPick(value)`, so one stable
+ * function serves a whole row of chips and a click re-renders only the chips whose state changed.
+ */
+const Chip = memo(function Chip({
+  value = 0,
+  pressed,
+  disabled,
+  onPick,
+  children,
+  color,
+}: {
+  value?: number
+  pressed: boolean
+  disabled?: boolean
+  onPick: (value: number) => void
+  children: ReactNode
+  color?: string
+}) {
   return (
-    <button type="button" className="mc-btn mc-btn-sm" data-pressed={pressed} aria-pressed={pressed} disabled={disabled} onClick={onClick} style={color && !disabled ? { color } : undefined}>
+    <button type="button" className="mc-btn mc-btn-sm" data-pressed={pressed} aria-pressed={pressed} disabled={disabled} onClick={() => onPick(value)} style={color && !disabled ? { color } : undefined}>
       {children}
     </button>
   )
-}
+})
 
-function MachineSettings({ node }: { node: SolvedNode }) {
+const MachineSettings = memo(function MachineSettings({ node }: { node: SolvedNode }) {
   const data = useData()
   const configure = usePlanner((s) => s.configure)
   const config = usePlanner((s) => s.plan.nodes[node.recipe.id])
   const { recipe, setup } = node
+  const id = recipe.id
+  const perfect = config?.perfect === true
+  // One handler per kind of chip, kept while the same recipe is shown (see Chip). A multiblock
+  // slot calls pickMachine with its own thing.
+  const pickMachine = useCallback((thing: number) => configure(id, { machine: data.key(thing) }), [configure, id, data])
+  const pickStation = useCallback(() => configure(id, { machine: 'station' }), [configure, id])
+  const pickTier = useCallback((tier: number) => configure(id, { tier }), [configure, id])
+  const pickCoil = useCallback((coil: number) => configure(id, { coil }), [configure, id])
+  const togglePerfect = useCallback(() => configure(id, { perfect: perfect ? undefined : true }), [configure, id, perfect])
+
   const machines = recipe.type.machines
   if (machines.length === 0) return null
 
-  const id = recipe.id
   const steam = (m: MachineEntry) => (m[2] & MACHINE_STEAM) !== 0
   const multi = (m: MachineEntry) => (m[2] & MACHINE_MULTI) !== 0
   const singles = machines.filter((m) => !steam(m) && !multi(m))
@@ -46,7 +79,6 @@ function MachineSettings({ node }: { node: SolvedNode }) {
   const multis = machines.filter(multi)
   const minimum = Math.max(LV, setup.recipeTier)
   const usingStation = config?.machine === 'station'
-  const pick = (m: MachineEntry) => configure(id, { machine: data.key(m[0]) })
 
   return (
     <>
@@ -54,17 +86,17 @@ function MachineSettings({ node }: { node: SolvedNode }) {
         <Field label={singles.length > 0 ? 'Machine tier' : 'Machine'}>
           <div className="flex flex-wrap gap-1">
             {recipe.type.proxy ? (
-              <Chip pressed={usingStation} onClick={() => configure(id, { machine: 'station' })}>
+              <Chip pressed={usingStation} onPick={pickStation}>
                 {recipe.type.name === 'Smelting' ? 'Furnace' : 'No power'}
               </Chip>
             ) : null}
             {steams.map((m) => (
-              <Chip key={m[0]} pressed={!usingStation && setup.thing === m[0]} disabled={setup.recipeTier > LV} onClick={() => pick(m)}>
+              <Chip key={m[0]} value={m[0]} pressed={!usingStation && setup.thing === m[0]} disabled={setup.recipeTier > LV} onPick={pickMachine}>
                 {m[1] >= 1 ? 'HP steam' : 'Steam'}
               </Chip>
             ))}
             {singles.map((m) => (
-              <Chip key={m[0]} pressed={!usingStation && setup.thing === m[0]} disabled={m[1] < minimum} onClick={() => pick(m)} color={TIERS[m[1]].color}>
+              <Chip key={m[0]} value={m[0]} pressed={!usingStation && setup.thing === m[0]} disabled={m[1] < minimum} onPick={pickMachine} color={TIERS[m[1]].color}>
                 {TIERS[m[1]].name}
               </Chip>
             ))}
@@ -76,7 +108,7 @@ function MachineSettings({ node }: { node: SolvedNode }) {
         <Field label={singles.length > 0 ? 'Or a multiblock' : 'Multiblock'}>
           <div className="flex flex-wrap">
             {multis.map((m) => (
-              <Slot key={m[0]} thing={m[0]} selected={!usingStation && setup.thing === m[0]} onClick={() => pick(m)} />
+              <Slot key={m[0]} thing={m[0]} selected={!usingStation && setup.thing === m[0]} onPick={pickMachine} />
             ))}
           </div>
         </Field>
@@ -88,7 +120,7 @@ function MachineSettings({ node }: { node: SolvedNode }) {
             <div className="flex flex-wrap gap-1">
               {TIERS.map((tier, t) =>
                 t >= LV && t <= MAX_TIER ? (
-                  <Chip key={tier.name} pressed={setup.tier === t} disabled={t < minimum} onClick={() => configure(id, { tier: t })} color={tier.color}>
+                  <Chip key={tier.name} value={t} pressed={setup.tier === t} disabled={t < minimum} onPick={pickTier} color={tier.color}>
                     {tier.name}
                   </Chip>
                 ) : null,
@@ -101,14 +133,17 @@ function MachineSettings({ node }: { node: SolvedNode }) {
                 className="mc-input min-h-[36px] w-[96px] px-2 py-1 text-right"
                 inputMode="numeric"
                 aria-label="Recipes run at once in each machine"
-                value={setup.parallel}
+                // The plan's own setting first: the solved setup is the same number once the solver
+                // catches up, but it may lag a render behind, and a field showing that stale value
+                // would undo a keystroke typed meanwhile ("13", Backspace, "4" became "134").
+                value={config?.parallel ?? setup.parallel}
                 onChange={(e) => {
                   const n = Math.floor(Number(e.target.value))
                   configure(id, { parallel: Number.isFinite(n) && n >= 1 ? Math.min(n, 4096) : 1 })
                 }}
               />
             </Field>
-            <Chip pressed={config?.perfect === true} onClick={() => configure(id, { perfect: config?.perfect ? undefined : true })}>
+            <Chip pressed={perfect} onPick={togglePerfect}>
               Perfect overclock
             </Chip>
           </div>
@@ -119,7 +154,7 @@ function MachineSettings({ node }: { node: SolvedNode }) {
         <Field label={`Coil (recipe needs ${recipe.extra.t} K)`}>
           <div className="flex flex-wrap gap-1">
             {COILS.map((coil, i) => (
-              <Chip key={coil.name} pressed={setup.coil === i} disabled={furnaceTemperature(coil, setup.tier) < recipe.extra.t!} onClick={() => configure(id, { coil: i })}>
+              <Chip key={coil.name} value={i} pressed={setup.coil === i} disabled={furnaceTemperature(coil, setup.tier) < recipe.extra.t!} onPick={pickCoil}>
                 {coil.name}
               </Chip>
             ))}
@@ -128,18 +163,81 @@ function MachineSettings({ node }: { node: SolvedNode }) {
       ) : null}
     </>
   )
-}
+})
 
-function Body({ node }: { node: SolvedNode }) {
+/**
+ * One ingredient. Memoized on plain values: the solved slot is a new object after most edits, but
+ * its thing, rate text and buttons rarely change, and then the row (with its slot) skips the render.
+ */
+const InputRow = memo(function InputRow({
+  thing,
+  tag,
+  text,
+  alternatives,
+  action,
+}: {
+  thing: number
+  /** The recipe's ingredient reference: negative for "any of" a tag. */
+  tag: number
+  text: string
+  alternatives: number
+  /** Label of the recipe button, or null when the ingredient cannot or need not be made. */
+  action: 'Make' | 'Change' | null
+}) {
+  const data = useData()
+  const openRecipePicker = useUi((s) => s.openRecipePicker)
+  const openOptionPicker = useUi((s) => s.openOptionPicker)
+  // Kept while the ingredient is the same, so the memoized slot does not re-render with the row.
+  const tooltip = useCallback(() => <ThingTip thing={thing} accepts={data.tagLabel(tag)} />, [data, thing, tag])
+  return (
+    <li className="flex items-center gap-2">
+      <Slot thing={thing} tooltip={tooltip} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{data.names[thing]}</span>
+        <span className="block truncate text-ink-soft">{text}</span>
+      </span>
+      {alternatives > 1 ? (
+        <button type="button" className="mc-btn mc-btn-sm" onClick={() => openOptionPicker(tag)}>
+          1 of {alternatives}
+        </button>
+      ) : null}
+      {action ? (
+        <button type="button" className="mc-btn mc-btn-sm" onClick={() => openRecipePicker(thing)}>
+          {action}
+        </button>
+      ) : null}
+    </li>
+  )
+})
+
+/** One product, memoized on its thing and rate text like InputRow. */
+const OutputRow = memo(function OutputRow({ thing, text }: { thing: number; text: string }) {
+  const data = useData()
+  return (
+    <li className="flex items-center gap-2">
+      <Slot thing={thing} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{data.names[thing]}</span>
+        <span className="block truncate text-ink-soft">{text}</span>
+      </span>
+    </li>
+  )
+})
+
+/**
+ * Everything about one machine. Memoized on the solved node, which the solver keeps while the
+ * machine's numbers are the same: an edit elsewhere in the plan then skips the whole panel. The unit
+ * and the plan's recipe choices come from the store, so a change to those still reaches it.
+ */
+const Body = memo(function Body({ node }: { node: SolvedNode }) {
   const data = useData()
   const unit = usePlanner((s) => s.unit)
   const makes = usePlanner((s) => s.plan.makes)
   const removeNode = usePlanner((s) => s.removeNode)
   const select = usePlanner((s) => s.select)
   const openRecipePicker = useUi((s) => s.openRecipePicker)
-  const openOptionPicker = useUi((s) => s.openOptionPicker)
   const { recipe, setup } = node
-  const facts = recipeFacts(recipe).filter((f) => !f.color)
+  const facts = useMemo(() => recipeFacts(recipe).filter((f) => !f.color), [recipe])
 
   return (
     <>
@@ -154,7 +252,7 @@ function Body({ node }: { node: SolvedNode }) {
         </button>
       </div>
 
-      {!setup.ok ? <p className="border-2 border-[#a00000] bg-[#e8c0c0] p-2 text-[#600000]">{setup.problem}</p> : null}
+      {!setup.ok ? <p className="border-2 border-bad bg-bad-bg p-2 text-[#ffc9c9]">{setup.problem}</p> : null}
 
       <div className="mc-inset flex flex-col gap-1 p-3 text-white">
         {Number.isNaN(node.machines) ? (
@@ -203,31 +301,16 @@ function Body({ node }: { node: SolvedNode }) {
 
       <Field label="Goes in">
         <ul className="flex flex-col gap-1">
-          {node.inputs.map((slot, i) => {
-            const fluid = data.isFluid(slot.thing)
-            const made = makes[data.key(slot.thing)] !== undefined
-            const craftable = data.producerCount(slot.thing) > 0
-            const alternatives = slot.stack.ref < 0 ? data.options(slot.stack.ref).length : 1
-            return (
-              <li key={i} className="flex items-center gap-2">
-                <Slot thing={slot.thing} tooltip={() => <ThingTip thing={slot.thing} accepts={data.tagLabel(slot.stack.ref)} />} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{data.names[slot.thing]}</span>
-                  <span className="block truncate text-ink-soft">{slot.kept ? 'not used up' : fmt.rate(slot.rate, unit, fluid)}</span>
-                </span>
-                {alternatives > 1 ? (
-                  <button type="button" className="mc-btn mc-btn-sm" onClick={() => openOptionPicker(slot.stack.ref)}>
-                    1 of {alternatives}
-                  </button>
-                ) : null}
-                {!slot.kept && craftable ? (
-                  <button type="button" className="mc-btn mc-btn-sm" onClick={() => openRecipePicker(slot.thing)}>
-                    {made ? 'Change' : 'Make'}
-                  </button>
-                ) : null}
-              </li>
-            )
-          })}
+          {node.inputs.map((slot, i) => (
+            <InputRow
+              key={i}
+              thing={slot.thing}
+              tag={slot.stack.ref}
+              text={slot.kept ? 'not used up' : fmt.rate(slot.rate, unit, data.isFluid(slot.thing))}
+              alternatives={slot.stack.ref < 0 ? data.options(slot.stack.ref).length : 1}
+              action={!slot.kept && data.producerCount(slot.thing) > 0 ? (makes[data.key(slot.thing)] !== undefined ? 'Change' : 'Make') : null}
+            />
+          ))}
           {node.inputs.length === 0 ? <li className="text-ink-soft">Nothing.</li> : null}
         </ul>
       </Field>
@@ -235,16 +318,11 @@ function Body({ node }: { node: SolvedNode }) {
       <Field label="Comes out">
         <ul className="flex flex-col gap-1">
           {node.outputs.map((slot, i) => (
-            <li key={i} className="flex items-center gap-2">
-              <Slot thing={slot.thing} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{data.names[slot.thing]}</span>
-                <span className="block truncate text-ink-soft">
-                  {fmt.rate(slot.rate, unit, data.isFluid(slot.thing))}
-                  {slot.chance < 1 ? `, ${fmt.compact(slot.chance * 100)}% chance` : ''}
-                </span>
-              </span>
-            </li>
+            <OutputRow
+              key={i}
+              thing={slot.thing}
+              text={`${fmt.rate(slot.rate, unit, data.isFluid(slot.thing))}${slot.chance < 1 ? `, ${fmt.compact(slot.chance * 100)}% chance` : ''}`}
+            />
           ))}
         </ul>
       </Field>
@@ -262,28 +340,41 @@ function Body({ node }: { node: SolvedNode }) {
       <p className="text-[9px] leading-[12px] break-all text-ink-soft">{recipe.id}</p>
     </>
   )
-}
+})
+
+// Module constants, not inline objects: motion compares them on each render of the panel.
+const ENTER = { x: 40, opacity: 0 }
+const SHOWN = { x: 0, opacity: 1 }
+const SLIDE: Transition = { duration: 0.14, ease: 'easeOut' }
+
+/**
+ * The sliding panel. Memoized on the solved node, so a new solution that leaves this machine alone
+ * stops at Inspector and does not re-render the animation wrappers. When the node goes away,
+ * AnimatePresence keeps showing the last one while the panel slides out.
+ */
+const Panel = memo(function Panel({ node }: { node: SolvedNode | undefined }) {
+  return (
+    <AnimatePresence>
+      {node ? (
+        <motion.aside
+          key="inspector"
+          aria-label="Machine settings"
+          className="mc-panel absolute top-3 right-3 bottom-3 z-20 flex w-[420px] max-w-[calc(100%-24px)] flex-col gap-4 overflow-y-auto p-4"
+          initial={ENTER}
+          animate={SHOWN}
+          exit={ENTER}
+          transition={SLIDE}
+        >
+          <Body node={node} />
+        </motion.aside>
+      ) : null}
+    </AnimatePresence>
+  )
+})
 
 /** Settings for the machine you clicked: tier, parallels, coils, and what flows through it. */
 export function Inspector() {
   const selected = usePlanner((s) => s.selected)
   const { node } = useSolution()
-  const solved = selected ? node.get(selected) : undefined
-  return (
-    <AnimatePresence>
-      {solved ? (
-        <motion.aside
-          key="inspector"
-          aria-label="Machine settings"
-          className="mc-panel absolute top-3 right-3 bottom-3 z-20 flex w-[420px] max-w-[calc(100%-24px)] flex-col gap-4 overflow-y-auto p-4"
-          initial={{ x: 40, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: 40, opacity: 0 }}
-          transition={{ duration: 0.14, ease: 'easeOut' }}
-        >
-          <Body node={solved} />
-        </motion.aside>
-      ) : null}
-    </AnimatePresence>
-  )
+  return <Panel node={selected ? node.get(selected) : undefined} />
 }

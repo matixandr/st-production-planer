@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import { memo, type CSSProperties, type ReactNode } from 'react'
 import { useData } from '@/components/data-context'
 import type { Dataset } from '@/lib/data/dataset'
 import { tip } from './tooltip'
@@ -34,8 +34,8 @@ function iconStyle(data: Dataset, thing: number, size: number): CSSProperties | 
   }
 }
 
-/** The in-game icon of an item or fluid. */
-export function ItemIcon({ thing, size = 32, className = '' }: { thing: number; size?: number; className?: string }) {
+/** The in-game icon of an item or fluid. Memoized: it only depends on the three values it is given. */
+export const ItemIcon = memo(function ItemIcon({ thing, size = 32, className = '' }: { thing: number; size?: number; className?: string }) {
   const data = useData()
   const style = iconStyle(data, thing, size)
   if (!style) {
@@ -43,7 +43,7 @@ export function ItemIcon({ thing, size = 32, className = '' }: { thing: number; 
     return (
       <span
         aria-hidden
-        className={`flex items-center justify-center bg-[#5a5a5a] text-[#d0d0d0] ${className}`}
+        className={`flex items-center justify-center bg-[#2a2932] text-ink-soft ${className}`}
         style={{ width: size, height: size, fontSize: size >= 32 ? 18 : 9, lineHeight: 1 }}
       >
         ?
@@ -51,7 +51,7 @@ export function ItemIcon({ thing, size = 32, className = '' }: { thing: number; 
     )
   }
   return <span aria-hidden className={`mc-icon ${className}`} style={style} />
-}
+})
 
 /** Standard tooltip body for an item or fluid: name, optional extra lines, then where it comes from. */
 export function ThingTip({ thing, children, accepts }: { thing: number; children?: ReactNode; accepts?: string | null }) {
@@ -61,7 +61,7 @@ export function ThingTip({ thing, children, accepts }: { thing: number; children
       <span>{data.names[thing]}</span>
       {children}
       {accepts ? <span className="text-mc-gray">Accepts any {accepts}</span> : null}
-      <span className="text-[#5555ff] italic">{data.modName(thing)}</span>
+      <span className="text-[#8080ff] italic">{data.modName(thing)}</span>
       <span className="text-mc-dark-gray">{data.ids[thing]}</span>
     </div>
   )
@@ -75,16 +75,27 @@ interface SlotProps {
   corner?: string
   /** Green plus in the top right corner: this slot can be expanded into its own recipe. */
   plus?: boolean
+  /** Builds the tooltip when the slot is hovered. Defaults to the item's name and origin. */
   tooltip?: () => ReactNode
   onClick?: () => void
+  /** Like onClick, but called with this slot's `thing`, so one function can serve a whole grid. */
+  onPick?: (thing: number) => void
   label?: string
   selected?: boolean
   className?: string
 }
 
-/** An inventory slot. Becomes a button when it has an onClick. */
-export function Slot({ thing, count, corner, plus, tooltip, onClick, label, selected, className = '' }: SlotProps) {
+/**
+ * An inventory slot. Becomes a button when it has an onClick or onPick.
+ *
+ * Memoized, because a graph or a picker shows hundreds of them: a slot re-renders only when
+ * one of its props changes. For that to work the functions passed in must keep their identity
+ * between renders (useCallback, or `onPick` with one shared function). A `tooltip` or `onClick`
+ * written inline as an arrow function is a new prop every time and defeats it.
+ */
+export const Slot = memo(function Slot({ thing, count, corner, plus, tooltip, onClick, onPick, label, selected, className = '' }: SlotProps) {
   const data = useData()
+  const handleClick = onPick ? () => onPick(thing) : onClick
   const tipProps = tip(tooltip ?? (() => <ThingTip thing={thing} />))
   const small = (count?.length ?? 0) > 3
   const content = (
@@ -100,9 +111,9 @@ export function Slot({ thing, count, corner, plus, tooltip, onClick, label, sele
       {selected ? <span className="pointer-events-none absolute inset-0 border-2 border-mc-yellow" /> : null}
     </>
   )
-  if (onClick) {
+  if (handleClick) {
     return (
-      <button type="button" className={`mc-slot ${className}`} data-interactive="true" aria-label={label ?? data.names[thing]} onClick={onClick} {...tipProps}>
+      <button type="button" className={`mc-slot ${className}`} data-interactive="true" aria-label={label ?? data.names[thing]} onClick={handleClick} {...tipProps}>
         {content}
       </button>
     )
@@ -112,4 +123,4 @@ export function Slot({ thing, count, corner, plus, tooltip, onClick, label, sele
       {content}
     </span>
   )
-}
+})

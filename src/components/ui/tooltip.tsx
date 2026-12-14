@@ -59,24 +59,43 @@ export function TooltipLayer() {
   }, [anchor, hide])
 
   useEffect(() => {
-    if (content === null) return
-    const place = (x: number, y: number) => {
-      const el = ref.current
-      if (!el) return
-      const { offsetWidth: w, offsetHeight: h } = el
+    const el = ref.current
+    if (content === null || !el) return
+    let x = startX
+    let y = startY
+    let width = 0
+    let height = 0
+    const place = () => {
       // Sit to the lower right of the cursor; flip when it would leave the window.
       let left = x + 18
       let top = y - 6
-      if (left + w + 6 > window.innerWidth) left = Math.max(6, x - w - 14)
-      if (top + h + 6 > window.innerHeight) top = Math.max(6, window.innerHeight - h - 6)
+      if (left + width + 6 > window.innerWidth) left = Math.max(6, x - width - 14)
+      if (top + height + 6 > window.innerHeight) top = Math.max(6, window.innerHeight - height - 6)
       if (top < 6) top = 6
       el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
       el.style.visibility = 'visible'
     }
-    place(startX, startY)
-    const onMove = (e: MouseEvent) => place(e.clientX, e.clientY)
+    // The size comes from a ResizeObserver, which reports after the browser has laid the tooltip
+    // out anyway. Reading offsetWidth here instead forced an extra layout of the page for every
+    // tooltip shown, which was close to half the layout cost of scrolling a grid under the cursor.
+    // The tooltip stays hidden until the first report, one frame later.
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry.borderBoxSize[0]
+      width = box.inlineSize
+      height = box.blockSize
+      place()
+    })
+    observer.observe(el)
+    const onMove = (e: MouseEvent) => {
+      x = e.clientX
+      y = e.clientY
+      if (width > 0) place()
+    }
     window.addEventListener('mousemove', onMove)
-    return () => window.removeEventListener('mousemove', onMove)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('mousemove', onMove)
+    }
   }, [content, startX, startY])
 
   if (content === null || typeof document === 'undefined') return null

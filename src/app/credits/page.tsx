@@ -65,16 +65,16 @@ export default function Credits() {
           <h2>Mods shown on this site</h2>
           <p className="text-ink-soft">Licence as each mod declares it in its own files.</p>
           <div className="mc-inset p-[2px]">
-            <table className="w-full border-collapse bg-[#b7b7b7] text-left">
+            <table className="w-full border-collapse bg-row text-left">
               <thead>
-                <tr className="bg-[#9a9a9a]">
+                <tr className="bg-well text-white">
                   <th className="px-3 py-2 font-normal">Mod</th>
                   <th className="px-3 py-2 font-normal">Licence</th>
                 </tr>
               </thead>
               <tbody>
                 {mods.map((mod) => (
-                  <tr key={mod.id} className="border-t-2 border-[#a3a3a3] align-top">
+                  <tr key={mod.id} className="border-t-2 border-panel align-top">
                     <td className="px-3 py-2">{mod.name}</td>
                     <td className="px-3 py-2 break-words">{mod.license || "Not stated"}</td>
                   </tr>
@@ -95,7 +95,7 @@ export default function Credits() {
           <h2>Built with</h2>
           <ul className="flex list-none flex-col gap-2">
             <li>Monocraft typeface by Idrees Hassan, SIL Open Font License 1.1.</li>
-            <li>React Flow for the graph canvas, dagre for its layout, Motion for animation, Next.js and Tailwind CSS.</li>
+            <li>React Flow for the graph canvas, Motion for animation, Next.js and Tailwind CSS.</li>
             <li>IconExporter by rubensworks and KubeJS, used to export icons and recipes from the game.</li>
             <li>
               The planner&apos;s own code is MIT licensed:{" "}

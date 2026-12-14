@@ -12,20 +12,37 @@ import { ItemPicker, OptionPicker, RecipePicker } from './pickers'
 import { Sidebar } from './sidebar'
 import { SolutionProvider } from './solution-context'
 
-/** Opens a plan passed in the link ("#p=...") and then cleans the address bar. */
+/** The encoded plan after "#p=" in the address, if the link carries one. */
+const linkedPlan = (): string | null => /^#p=(.+)$/.exec(window.location.hash)?.[1] ?? null
+
+/**
+ * Opens a plan passed in the link as soon as the page starts, while the data is still loading, so
+ * the first thing on screen after the loading screen is that plan, not the one saved before (or
+ * the empty start screen). An effect, because the page is also rendered ahead of time, where there
+ * is no window. A link whose plan does not decode leaves the saved plan in place.
+ */
 function useSharedPlan() {
   const load = usePlanner((s) => s.load)
   useEffect(() => {
-    const match = /^#p=(.+)$/.exec(window.location.hash)
-    if (!match) return
-    const plan = decodePlan(match[1])
+    const text = linkedPlan()
+    const plan = text === null ? null : decodePlan(text)
     if (plan) load(plan)
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
   }, [load])
 }
 
+/**
+ * Takes the plan out of the address once the planner is on screen. Not at start: Next.js patches
+ * history.replaceState from an effect of its router, which runs after the effects of this page;
+ * replacing the entry before that drops the router's state from it and breaks the Back button.
+ */
+function useCleanAddress() {
+  useEffect(() => {
+    if (linkedPlan() !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [])
+}
+
 function Workspace() {
-  useSharedPlan()
+  useCleanAddress()
   const empty = usePlanner((s) => s.plan.targets.length === 0)
   const openItemPicker = useUi((s) => s.openItemPicker)
   return (
@@ -56,6 +73,7 @@ function Workspace() {
 }
 
 export function PlannerApp() {
+  useSharedPlan()
   return (
     <DataProvider>
       <SolutionProvider>

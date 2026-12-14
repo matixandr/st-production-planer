@@ -4,25 +4,28 @@
 export interface Tier {
   name: string
   voltage: number
-  /** Minecraft chat colour GregTech uses for the tier. */
+  /**
+   * The Minecraft chat colour GregTech uses for the tier. The darkest ones (ULV, EV, IV, UHV,
+   * OpV) are lightened so they stay readable on the site's dark windows.
+   */
   color: string
 }
 
 export const TIERS: Tier[] = [
-  { name: 'ULV', voltage: 8, color: '#555555' },
+  { name: 'ULV', voltage: 8, color: '#8A8A8A' },
   { name: 'LV', voltage: 32, color: '#AAAAAA' },
   { name: 'MV', voltage: 128, color: '#55FFFF' },
   { name: 'HV', voltage: 512, color: '#FFAA00' },
-  { name: 'EV', voltage: 2048, color: '#AA00AA' },
-  { name: 'IV', voltage: 8192, color: '#5555FF' },
+  { name: 'EV', voltage: 2048, color: '#C653C6' },
+  { name: 'IV', voltage: 8192, color: '#7B7BFF' },
   { name: 'LuV', voltage: 32768, color: '#FF55FF' },
   { name: 'ZPM', voltage: 131072, color: '#FF5555' },
   { name: 'UV', voltage: 524288, color: '#00AAAA' },
-  { name: 'UHV', voltage: 2097152, color: '#AA0000' },
+  { name: 'UHV', voltage: 2097152, color: '#DB4A4A' },
   { name: 'UEV', voltage: 8388608, color: '#55FF55' },
   { name: 'UIV', voltage: 33554432, color: '#00AA00' },
   { name: 'UXV', voltage: 134217728, color: '#FFFF55' },
-  { name: 'OpV', voltage: 536870912, color: '#5555FF' },
+  { name: 'OpV', voltage: 536870912, color: '#7B7BFF' },
   { name: 'MAX', voltage: 2147483648, color: '#FF5555' },
 ]
 

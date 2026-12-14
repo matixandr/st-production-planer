@@ -4,9 +4,10 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Dataset, Recipe } from '@/lib/data/dataset'
 import { TICKS_PER_SECOND } from '@/lib/gt'
+import { closesLoop, expandStep } from './expand'
 import { resolveMachine } from './machine'
 import { emptyPlan, type NodeConfig, type Plan, type Position, type RateUnit } from './plan'
-import { defaultRecipe } from './rank'
+import { defaultCandidates } from './rank'
 import { resolveRef } from './solve'
 
 interface PlannerState {
@@ -32,7 +33,7 @@ interface PlannerState {
   /** Stop making `thing`; it becomes a raw input again. */
   clearRecipe: (data: Dataset, thing: number) => void
   removeNode: (data: Dataset, recipeId: string) => void
-  /** Give every raw input its default recipe, one level deep. */
+  /** Give every raw input its best recipe that does not close a loop, one level deep. Returns how many were given one. */
   expandInputs: (data: Dataset) => number
   configure: (recipeId: string, patch: Partial<NodeConfig>) => void
   /** Use `thing` wherever the plan needs "any of" the given tag. */
@@ -44,31 +45,46 @@ interface PlannerState {
   tidy: () => void
 }
 
-/** Drop recipes nothing asks for any more, and their settings. */
-function prune(data: Dataset, plan: Plan): Plan {
+/**
+ * Drop recipes nothing asks for any more, and their settings. A thing stays made while it is a target
+ * or an input of a recipe that stays; a recipe stays while it still makes something. Dropping a recipe
+ * can leave its own inputs unasked for, and so on down the chain. Recipes that only feed each other in
+ * a ring keep each other. Exported for scripts/dev/perf/fixB-check.ts.
+ */
+export function prune(data: Dataset, plan: Plan): Plan {
   const makes = { ...plan.makes }
-  const targets = new Set(plan.targets.map((t) => t.thing))
-  for (;;) {
-    const needed = new Set<string>(targets)
-    for (const recipeId of new Set(Object.values(makes))) {
-      const recipe = data.recipeById(recipeId)
-      if (!recipe) continue
-      for (const input of recipe.inputs) needed.add(data.key(resolveRef(data, { ...plan, makes }, input.ref)))
-    }
-    // A recipe stays while at least one thing it was chosen for is still needed.
-    const alive = new Set<string>()
-    for (const [thing, recipeId] of Object.entries(makes)) if (needed.has(thing)) alive.add(recipeId)
-    let removed = false
-    for (const [thing, recipeId] of Object.entries(makes)) {
-      if (!alive.has(recipeId) || !needed.has(thing)) {
-        delete makes[thing]
-        removed = true
-      }
-    }
-    if (!removed) break
+  // How many targets and recipe inputs ask for each thing, and the things each recipe asks for.
+  // An "any of" ingredient keeps resolving to the same member while its recipe stays: that member is
+  // made and asked for, so it stays too. Resolving once up front is therefore enough.
+  const askedFor = new Map<string, number>()
+  const ask = (key: string) => askedFor.set(key, (askedFor.get(key) ?? 0) + 1)
+  for (const target of plan.targets) ask(target.thing)
+  const inputsOf = new Map<string, string[]>()
+  for (const recipeId of new Set(Object.values(makes))) {
+    const recipe = data.recipeById(recipeId)
+    if (!recipe) continue
+    const keys = recipe.inputs.map((input) => data.key(resolveRef(data, plan, input.ref)))
+    inputsOf.set(recipeId, keys)
+    for (const key of keys) ask(key)
   }
-  const used = new Set(Object.values(makes))
-  const nodes = Object.fromEntries(Object.entries(plan.nodes).filter(([id]) => used.has(id)))
+  // How many things each recipe is still chosen to make.
+  const making = new Map<string, number>()
+  for (const recipeId of Object.values(makes)) making.set(recipeId, (making.get(recipeId) ?? 0) + 1)
+
+  const unasked = Object.keys(makes).filter((key) => !askedFor.get(key))
+  for (let key = unasked.pop(); key !== undefined; key = unasked.pop()) {
+    const recipeId = makes[key]
+    delete makes[key]
+    const left = making.get(recipeId)! - 1
+    making.set(recipeId, left)
+    if (left > 0) continue
+    for (const input of inputsOf.get(recipeId) ?? []) {
+      const count = askedFor.get(input)! - 1
+      askedFor.set(input, count)
+      if (count === 0 && makes[input] !== undefined) unasked.push(input)
+    }
+  }
+  const nodes = Object.fromEntries(Object.entries(plan.nodes).filter(([id]) => making.get(id)))
   return { ...plan, makes, nodes }
 }
 
@@ -99,7 +115,11 @@ export const usePlanner = create<PlannerState>()(
         const key = data.key(thing)
         const { plan } = get()
         if (plan.targets.some((t) => t.thing === key)) return
-        const recipe = plan.makes[key] ? data.recipeById(plan.makes[key]) : defaultRecipe(data, thing)
+        // A new target can be something the plan already uses up to make another target; its
+        // best recipe may then close a loop, so take the best one that does not.
+        const recipe = plan.makes[key]
+          ? data.recipeById(plan.makes[key])
+          : defaultCandidates(data, thing).find((candidate) => !closesLoop(data, plan, thing, candidate))
         const rate = recipe ? oneMachineRate(data, recipe, thing) : 1 / 60
         const makes = recipe ? { ...plan.makes, [key]: recipe.id } : plan.makes
         set({
@@ -134,26 +154,9 @@ export const usePlanner = create<PlannerState>()(
           return { plan: prune(data, { ...s.plan, makes }), selected: null }
         }),
       expandInputs: (data) => {
-        const { plan } = get()
-        const makes = { ...plan.makes }
-        let added = 0
-        for (const recipeId of new Set(Object.values(plan.makes))) {
-          const recipe = data.recipeById(recipeId)
-          if (!recipe) continue
-          for (const input of recipe.inputs) {
-            if (input.chance === 0) continue
-            const thing = resolveRef(data, plan, input.ref)
-            const key = data.key(thing)
-            if (makes[key] !== undefined) continue
-            const candidate = defaultRecipe(data, thing)
-            // Skip recipes already in the plan: reusing one would tie two products together.
-            if (!candidate || Object.values(makes).includes(candidate.id)) continue
-            makes[key] = candidate.id
-            added++
-          }
-        }
-        if (added > 0) set({ plan: { ...plan, makes } })
-        return added
+        const { added, plan } = expandStep(data, get().plan)
+        if (added.length > 0) set({ plan })
+        return added.length
       },
       configure: (recipeId, patch) =>
         set((s) => {
